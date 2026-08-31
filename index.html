@@ -207,7 +207,7 @@
 
   label{display:block; font-size:12.5px; font-weight:600; margin-bottom:5px; margin-top:14px;}
   label:first-child{margin-top:0;}
-  input[type=text], input[type=number], input[type=password]{
+  input[type=text], input[type=number], input[type=password], input[type=time]{
     width:100%; border:1px solid var(--border); background:var(--surface-alt); color:var(--text);
     padding:9px 11px; border-radius:8px; font-size:14px;
   }
@@ -264,7 +264,7 @@
   function defaultState(){
     var notebooks = [];
     for (var i=1;i<=TOTAL_DEFAULT;i++){
-      notebooks.push({ id:i, status:STATUS.DISPONIBLE, alumno:null, profesor:null, curso:null, note:null, takenAt:null });
+      notebooks.push({ id:i, status:STATUS.DISPONIBLE, alumno:null, profesor:null, curso:null, note:null, takenAt:null, expectedReturn:null });
     }
     return {
       schoolLabel:"Aula de Tecnología",
@@ -528,6 +528,8 @@
           '<input id="f-profesor" type="text" placeholder="Ej: Juan Pérez" data-role="profesor" />' +
           '<label for="f-curso">Curso / destino (opcional)</label>' +
           '<input id="f-curso" type="text" placeholder="Ej: 3° B — Secundaria" data-role="curso" />' +
+          '<label for="f-devolucion">Horario aproximado de devolución (opcional)</label>' +
+          '<input id="f-devolucion" type="time" data-role="devolucion" />' +
           '<div class="hint" id="reserve-error" style="display:none;color:var(--danger);"></div>' +
           '<div class="btn-row">' +
             '<button class="btn primary" type="button" data-action="do-retirar" data-id="' + n.id + '" ' + (blocked?'disabled':'') + '>Registrar retiro</button>' +
@@ -542,6 +544,7 @@
         '<div class="info-line"><span class="k">Profesor/a</span><span>' + escapeHtml(n.profesor||"—") + '</span></div>' +
         '<div class="info-line"><span class="k">Curso / destino</span><span>' + escapeHtml(n.curso||"—") + '</span></div>' +
         '<div class="info-line"><span class="k">Retirada</span><span class="mono">' + fmtTime(n.takenAt) + '</span></div>' +
+        '<div class="info-line"><span class="k">Devolución estimada</span><span class="mono">' + (n.expectedReturn ? escapeHtml(n.expectedReturn) + " hs" : "—") + '</span></div>' +
         (admin
           ? '<div class="btn-row"><button class="btn primary" type="button" data-action="do-devolver" data-id="' + n.id + '">Marcar devolución</button></div>'
           : '');
@@ -675,6 +678,8 @@
         '<input id="f-alumno" type="text" placeholder="Dejalo vacío si reparte entre varios alumnos" data-role="alumno" />' +
         '<label for="f-curso">Curso / destino (opcional)</label>' +
         '<input id="f-curso" type="text" placeholder="Ej: 3° B — Secundaria" data-role="curso" />' +
+        '<label for="f-devolucion">Horario aproximado de devolución (opcional)</label>' +
+        '<input id="f-devolucion" type="time" data-role="devolucion" />' +
         '<div class="hint" id="bulk-error" style="display:none;color:var(--danger);"></div>' +
         '<div class="btn-row">' +
           '<button class="btn primary" type="button" data-action="do-bulk-retirar" ' + (blocked?'disabled':'') + '>Retirar ' + m.ids.length + '</button>' +
@@ -704,14 +709,14 @@
 
   function renderHistoryModal(s){
     var rows = (s.history||[]).map(function(h){
-      return '<tr><td class="mono">' + fmtTime(h.ts) + '</td><td>#' + String(h.id).padStart(2,"0") + '</td><td>' + actionVerb(h.action) + '</td><td>' + escapeHtml(h.alumno||"—") + '</td><td>' + escapeHtml(h.profesor||"—") + '</td><td>' + escapeHtml(h.curso||"—") + '</td></tr>';
+      return '<tr><td class="mono">' + fmtTime(h.ts) + '</td><td>#' + String(h.id).padStart(2,"0") + '</td><td>' + actionVerb(h.action) + '</td><td>' + escapeHtml(h.alumno||"—") + '</td><td>' + escapeHtml(h.profesor||"—") + '</td><td>' + escapeHtml(h.curso||"—") + '</td><td class="mono">' + (h.expectedReturn ? escapeHtml(h.expectedReturn) : "—") + '</td></tr>';
     }).join("");
-    if (!rows) rows = '<tr><td colspan="6" class="empty">Sin movimientos todavía.</td></tr>';
+    if (!rows) rows = '<tr><td colspan="7" class="empty">Sin movimientos todavía.</td></tr>';
     return (
     '<div class="modal" style="max-width:720px;">' +
       '<div class="modal-head"><h3>Historial completo</h3><button class="close-x" type="button" data-action="close-modal" aria-label="Cerrar">✕</button></div>' +
       '<div class="modal-body">' +
-        '<div class="table-wrap"><table class="admin-table"><thead><tr><th>Hora</th><th>Nº</th><th>Acción</th><th>Alumno/a</th><th>Profesor/a</th><th>Curso/destino</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+        '<div class="table-wrap"><table class="admin-table"><thead><tr><th>Hora</th><th>Nº</th><th>Acción</th><th>Alumno/a</th><th>Profesor/a</th><th>Curso/destino</th><th>Devol. estimada</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
       '</div>' +
       '<div class="modal-foot"><button class="btn" type="button" data-action="export-history">Exportar CSV</button><button class="btn primary" type="button" data-action="close-modal">Cerrar</button></div>' +
     '</div>'
@@ -809,7 +814,8 @@
     var alumno = (document.querySelector('[data-role="alumno"]')||{}).value || "";
     var profesor = (document.querySelector('[data-role="profesor"]')||{}).value || "";
     var curso = (document.querySelector('[data-role="curso"]')||{}).value || "";
-    alumno = alumno.trim(); profesor = profesor.trim(); curso = curso.trim();
+    var devolucion = (document.querySelector('[data-role="devolucion"]')||{}).value || "";
+    alumno = alumno.trim(); profesor = profesor.trim(); curso = curso.trim(); devolucion = devolucion.trim();
     var errEl = document.getElementById("reserve-error");
     if (!alumno || !profesor){
       if (errEl){ errEl.style.display="block"; errEl.textContent = "Completá el nombre del alumno/a y del profesor/a."; }
@@ -822,8 +828,8 @@
     var next = JSON.parse(JSON.stringify(state));
     var n = findNotebook(next, id);
     if (!n || n.status !== "disponible") return;
-    n.status = "afuera"; n.alumno = alumno; n.profesor = profesor; n.curso = curso || null; n.takenAt = Date.now();
-    pushHistory(next, {id:id, action:"retiro", alumno:alumno, profesor:profesor, curso:n.curso});
+    n.status = "afuera"; n.alumno = alumno; n.profesor = profesor; n.curso = curso || null; n.takenAt = Date.now(); n.expectedReturn = devolucion || null;
+    pushHistory(next, {id:id, action:"retiro", alumno:alumno, profesor:profesor, curso:n.curso, expectedReturn:n.expectedReturn});
     ui.modal = null;
     persist(next, "Notebook #" + id + " retirada");
   }
@@ -834,7 +840,7 @@
     var n = findNotebook(next, id);
     if (!n || n.status !== "afuera") return;
     pushHistory(next, {id:id, action:"devolucion", alumno:n.alumno, profesor:n.profesor, curso:n.curso});
-    n.status = "disponible"; n.alumno = null; n.profesor = null; n.curso = null; n.takenAt = null;
+    n.status = "disponible"; n.alumno = null; n.profesor = null; n.curso = null; n.takenAt = null; n.expectedReturn = null;
     ui.modal = null;
     persist(next, "Devolución registrada");
   }
@@ -845,7 +851,7 @@
     var n = findNotebook(next, id);
     if (!n) return;
     pushHistory(next, {id:id, action:"admin_force", alumno:n.alumno, profesor:n.profesor, curso:n.curso});
-    n.status = "disponible"; n.alumno=null; n.profesor=null; n.curso=null; n.takenAt=null;
+    n.status = "disponible"; n.alumno=null; n.profesor=null; n.curso=null; n.takenAt=null; n.expectedReturn=null;
     ui.modal = null;
     persist(next, "Notebook #" + id + " liberada por administración");
   }
@@ -859,7 +865,7 @@
     var next = JSON.parse(JSON.stringify(state));
     var n = findNotebook(next, id);
     if (!n) return;
-    n.status = "mantenimiento"; n.alumno=null; n.profesor=null; n.curso=null; n.note = motivo || "Fuera de servicio";
+    n.status = "mantenimiento"; n.alumno=null; n.profesor=null; n.curso=null; n.takenAt=null; n.expectedReturn=null; n.note = motivo || "Fuera de servicio";
     pushHistory(next, {id:id, action:"mantenimiento_on"});
     ui.modal = null;
     persist(next, "Notebook #" + id + " enviada a mantenimiento");
@@ -896,7 +902,8 @@
     var profesor = (document.querySelector('[data-role="profesor"]')||{}).value || "";
     var alumno = (document.querySelector('[data-role="alumno"]')||{}).value || "";
     var curso = (document.querySelector('[data-role="curso"]')||{}).value || "";
-    profesor = profesor.trim(); alumno = alumno.trim(); curso = curso.trim();
+    var devolucion = (document.querySelector('[data-role="devolucion"]')||{}).value || "";
+    profesor = profesor.trim(); alumno = alumno.trim(); curso = curso.trim(); devolucion = devolucion.trim();
     var errEl = document.getElementById("bulk-error");
     if (!profesor){
       if (errEl){ errEl.style.display="block"; errEl.textContent = "Completá el nombre del profesor/a."; }
@@ -911,8 +918,8 @@
     ids.forEach(function(id){
       var n = findNotebook(next, id);
       if (!n || n.status !== "disponible") return;
-      n.status = "afuera"; n.profesor = profesor; n.alumno = alumno || null; n.curso = curso || null; n.takenAt = Date.now();
-      pushHistory(next, {id:id, action:"retiro", alumno:n.alumno, profesor:profesor, curso:n.curso});
+      n.status = "afuera"; n.profesor = profesor; n.alumno = alumno || null; n.curso = curso || null; n.takenAt = Date.now(); n.expectedReturn = devolucion || null;
+      pushHistory(next, {id:id, action:"retiro", alumno:n.alumno, profesor:profesor, curso:n.curso, expectedReturn:n.expectedReturn});
       moved++;
     });
     ui.modal = null; ui.selected = [];
@@ -928,7 +935,7 @@
       var n = findNotebook(next, id);
       if (!n || n.status !== "afuera") return;
       pushHistory(next, {id:id, action:"devolucion", alumno:n.alumno, profesor:n.profesor, curso:n.curso});
-      n.status = "disponible"; n.alumno=null; n.profesor=null; n.curso=null; n.takenAt=null;
+      n.status = "disponible"; n.alumno=null; n.profesor=null; n.curso=null; n.takenAt=null; n.expectedReturn=null;
       moved++;
     });
     ui.modal = null; ui.selected = [];
@@ -1005,7 +1012,7 @@
     if (!isNaN(totalCount) && totalCount >= 1 && totalCount !== next.notebooks.length){
       if (totalCount > next.notebooks.length){
         for (var i = next.notebooks.length + 1; i <= totalCount; i++){
-          next.notebooks.push({id:i, status:"disponible", alumno:null, profesor:null, curso:null, note:null, takenAt:null});
+          next.notebooks.push({id:i, status:"disponible", alumno:null, profesor:null, curso:null, note:null, takenAt:null, expectedReturn:null});
         }
       } else {
         // Solo se pueden quitar las de mayor numeración, para no dejar huecos
@@ -1034,7 +1041,7 @@
     next.notebooks.forEach(function(n){
       if (n.status !== "mantenimiento"){
         pushHistory(next, {id:n.id, action:"reset", alumno:n.alumno, profesor:n.profesor, curso:n.curso});
-        n.status = "disponible"; n.alumno=null; n.profesor=null; n.curso=null; n.takenAt=null;
+        n.status = "disponible"; n.alumno=null; n.profesor=null; n.curso=null; n.takenAt=null; n.expectedReturn=null;
       }
     });
     ui.modal = null;
@@ -1042,9 +1049,9 @@
   }
 
   function exportHistory(){
-    var rows = [["hora_iso","numero","accion","alumno","profesor","curso_destino"]];
+    var rows = [["hora_iso","numero","accion","alumno","profesor","curso_destino","devolucion_estimada"]];
     (state.history||[]).forEach(function(h){
-      rows.push([new Date(h.ts).toISOString(), h.id, actionVerb(h.action), h.alumno||"", h.profesor||"", h.curso||""]);
+      rows.push([new Date(h.ts).toISOString(), h.id, actionVerb(h.action), h.alumno||"", h.profesor||"", h.curso||"", h.expectedReturn||""]);
     });
     var csv = rows.map(function(r){
       return r.map(function(v){
