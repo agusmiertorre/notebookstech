@@ -1,0 +1,1136 @@
+<title>Control de Notebooks</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link id="app-fonts" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap">
+<style id="app-style">
+  :root{
+    --bg:#eef1f4;
+    --surface:#ffffff;
+    --surface-alt:#f5f7f9;
+    --border:#d7dee4;
+    --text:#182430;
+    --text-muted:#5c6b78;
+    --accent:#1f6f78;
+    --accent-strong:#155056;
+    --accent-contrast:#ffffff;
+    --accent-soft:#dcf0ee;
+    --ok:#2e7d4f;
+    --ok-soft:#e1f3e6;
+    --warn:#a8680a;
+    --warn-soft:#faecd2;
+    --danger:#b23a2f;
+    --danger-soft:#fbe4e1;
+    --neutral-status:#5c6b78;
+    --neutral-status-soft:#e7e9ec;
+    --shadow:0 1px 2px rgba(24,36,48,.06), 0 8px 24px rgba(24,36,48,.08);
+    --radius:10px;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --bg:#10161c;
+      --surface:#171f27;
+      --surface-alt:#1c252e;
+      --border:#2b3844;
+      --text:#e7edf2;
+      --text-muted:#93a3b0;
+      --accent:#54b8b0;
+      --accent-strong:#7fd0c9;
+      --accent-contrast:#06201f;
+      --accent-soft:#173330;
+      --ok:#57b07d;
+      --ok-soft:#163a29;
+      --warn:#d99a3f;
+      --warn-soft:#3a2c12;
+      --danger:#e2665a;
+      --danger-soft:#3a1e1c;
+      --neutral-status:#93a3b0;
+      --neutral-status-soft:#232d36;
+      --shadow:0 1px 2px rgba(0,0,0,.5), 0 8px 24px rgba(0,0,0,.4);
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"]{
+    --bg:#10161c;
+    --surface:#171f27;
+    --surface-alt:#1c252e;
+    --border:#2b3844;
+    --text:#e7edf2;
+    --text-muted:#93a3b0;
+    --accent:#54b8b0;
+    --accent-strong:#7fd0c9;
+    --accent-contrast:#06201f;
+    --accent-soft:#173330;
+    --ok:#57b07d;
+    --ok-soft:#163a29;
+    --warn:#d99a3f;
+    --warn-soft:#3a2c12;
+    --danger:#e2665a;
+    --danger-soft:#3a1e1c;
+    --neutral-status:#93a3b0;
+    --neutral-status-soft:#232d36;
+    --shadow:0 1px 2px rgba(0,0,0,.5), 0 8px 24px rgba(0,0,0,.4);
+    color-scheme: dark;
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:"IBM Plex Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    line-height:1.45;
+    -webkit-font-smoothing:antialiased;
+  }
+  .mono{font-family:"IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums;}
+  a{color:var(--accent);}
+  button{font-family:inherit;}
+  ::selection{background:var(--accent-soft);}
+
+  #app{max-width:1080px;margin:0 auto;padding:20px 16px 64px;}
+  .skeleton{padding:80px 0;text-align:center;color:var(--text-muted);}
+
+  header.top{
+    display:flex; align-items:flex-start; justify-content:space-between; gap:16px;
+    padding:4px 2px 20px; flex-wrap:wrap;
+  }
+  .brand{display:flex; align-items:center; gap:12px;}
+  .brand-mark{
+    width:42px;height:42px;border-radius:9px;background:var(--accent);color:var(--accent-contrast);
+    display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px;flex:none;
+    font-family:"IBM Plex Mono", monospace;
+  }
+  .brand h1{font-size:20px;margin:0;font-weight:700;letter-spacing:-.01em;}
+  .brand p{margin:2px 0 0;color:var(--text-muted);font-size:13px;}
+
+  .admin-btn{
+    border:1px solid var(--border); background:var(--surface); color:var(--text);
+    padding:9px 14px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;
+    display:inline-flex;align-items:center;gap:7px;box-shadow:var(--shadow);
+  }
+  .admin-btn:hover{border-color:var(--accent);}
+  .admin-btn.active{background:var(--accent); color:var(--accent-contrast); border-color:var(--accent);}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--ok);display:inline-block;}
+
+  .stats{display:grid; grid-template-columns:repeat(auto-fit, minmax(128px,1fr)); gap:10px; margin-bottom:22px;}
+  .stat{
+    background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
+    padding:14px 16px; box-shadow:var(--shadow);
+  }
+  .stat .n{font-family:"IBM Plex Mono", monospace; font-size:26px; font-weight:600; line-height:1;}
+  .stat .l{font-size:12px; color:var(--text-muted); margin-top:6px; text-transform:uppercase; letter-spacing:.05em;}
+  .stat.limit .n{color:var(--warn);}
+  .stat.limit.full .n{color:var(--danger);}
+
+  .layout{display:grid; grid-template-columns: 1fr 300px; gap:20px; align-items:start;}
+  @media (max-width: 820px){ .layout{grid-template-columns:1fr;} }
+
+  .panel{background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); box-shadow:var(--shadow);}
+  .panel-head{padding:14px 18px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;}
+  .panel-head h2{font-size:15px; margin:0; font-weight:600;}
+  .panel-body{padding:16px 18px;}
+
+  .filters{display:flex; gap:6px; flex-wrap:wrap;}
+  .chip{
+    border:1px solid var(--border); background:var(--surface-alt); color:var(--text-muted);
+    padding:5px 11px;border-radius:999px;font-size:12.5px;font-weight:600;cursor:pointer;
+  }
+  .chip.on{background:var(--accent); color:var(--accent-contrast); border-color:var(--accent);}
+  .search{
+    border:1px solid var(--border); background:var(--surface-alt); border-radius:8px; padding:8px 11px;
+    font-size:13px; color:var(--text); width:100%; margin-top:10px;
+  }
+  .search:focus, input:focus, select:focus, button:focus-visible{outline:2px solid var(--accent); outline-offset:1px;}
+
+  .grid{display:grid; grid-template-columns:repeat(auto-fill, minmax(122px,1fr)); gap:10px; padding:16px 18px 18px;}
+  .card{
+    border:1px solid var(--border); border-radius:9px; padding:11px 12px; background:var(--surface-alt);
+    cursor:pointer; text-align:left; display:flex; flex-direction:column; gap:8px; min-height:96px;
+    transition:border-color .12s ease, transform .12s ease;
+  }
+  .card:hover{border-color:var(--accent); transform:translateY(-1px);}
+  .card .id{font-family:"IBM Plex Mono", monospace; font-size:20px; font-weight:700;}
+  .card .who{font-size:11.5px; color:var(--text-muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .pill{
+    align-self:flex-start; font-size:10.5px; font-weight:700; text-transform:uppercase; letter-spacing:.04em;
+    padding:3px 8px; border-radius:999px;
+  }
+  .pill.disponible{background:var(--ok-soft); color:var(--ok);}
+  .pill.afuera{background:var(--danger-soft); color:var(--danger);}
+  .pill.mantenimiento{background:var(--neutral-status-soft); color:var(--neutral-status);}
+
+  .empty{padding:30px 18px; text-align:center; color:var(--text-muted); font-size:13.5px;}
+
+  .card.admin{cursor:pointer; position:relative;}
+  .card.admin.checked{border-color:var(--accent); background:var(--accent-soft);}
+  .card.admin.disabled{opacity:.4; cursor:not-allowed;}
+  .card.admin.disabled .card-check{cursor:not-allowed;}
+  .card-controls{display:flex; align-items:center; justify-content:space-between; margin-bottom:2px;}
+  .card-check{width:16px; height:16px; accent-color:var(--accent); cursor:pointer; flex:none;}
+  .dots-btn{
+    background:none; border:none; color:var(--text-muted); font-size:15px; line-height:1; letter-spacing:1px;
+    padding:3px 7px; cursor:pointer; border-radius:6px; margin:-3px -5px 0 0;
+  }
+  .dots-btn:hover{background:var(--surface); color:var(--text);}
+
+  .select-bar{
+    display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;
+    padding:12px 18px; border-top:1px solid var(--border); background:var(--surface-alt); font-size:13px;
+  }
+
+  .side .panel{margin-bottom:16px;}
+  .howto ol{margin:0; padding-left:18px; font-size:13px; color:var(--text-muted);}
+  .howto li{margin-bottom:8px;}
+  .howto strong{color:var(--text);}
+
+  .feed{list-style:none; margin:0; padding:0; font-size:12.5px;}
+  .feed li{padding:9px 0; border-bottom:1px solid var(--border); color:var(--text-muted);}
+  .feed li:last-child{border-bottom:none;}
+  .feed .t{color:var(--text); font-weight:600;}
+  .feed time{font-family:"IBM Plex Mono", monospace; font-size:11px;}
+
+  /* modal */
+  .overlay{
+    position:fixed; inset:0; background:rgba(10,16,22,.5); display:flex; align-items:center; justify-content:center;
+    padding:20px; z-index:50;
+  }
+  .modal{
+    background:var(--surface); border-radius:12px; width:100%; max-width:400px; box-shadow:0 20px 60px rgba(0,0,0,.3);
+    border:1px solid var(--border); max-height:90vh; overflow:auto;
+  }
+  .modal-head{padding:16px 20px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between;}
+  .modal-head h3{margin:0; font-size:16px;}
+  .modal-body{padding:18px 20px;}
+  .modal-foot{padding:14px 20px; border-top:1px solid var(--border); display:flex; justify-content:flex-end; gap:8px;}
+  .close-x{background:none; border:none; color:var(--text-muted); font-size:18px; cursor:pointer; line-height:1; padding:4px;}
+
+  label{display:block; font-size:12.5px; font-weight:600; margin-bottom:5px; margin-top:14px;}
+  label:first-child{margin-top:0;}
+  input[type=text], input[type=number], input[type=password]{
+    width:100%; border:1px solid var(--border); background:var(--surface-alt); color:var(--text);
+    padding:9px 11px; border-radius:8px; font-size:14px;
+  }
+  .hint{font-size:11.5px; color:var(--text-muted); margin-top:4px;}
+  .field-error{font-size:12px; color:var(--danger); margin-top:5px;}
+
+  .btn{
+    border:1px solid var(--border); background:var(--surface); color:var(--text); padding:9px 15px;
+    border-radius:8px; font-size:13.5px; font-weight:600; cursor:pointer;
+  }
+  .btn:hover{border-color:var(--accent);}
+  .btn.primary{background:var(--accent); border-color:var(--accent); color:var(--accent-contrast);}
+  .btn.primary:hover{background:var(--accent-strong); border-color:var(--accent-strong);}
+  .btn.danger{background:var(--danger); border-color:var(--danger); color:#fff;}
+  .btn.ghost{background:transparent; border-color:transparent;}
+  .btn:disabled{opacity:.5; cursor:not-allowed;}
+  .btn-row{display:flex; gap:8px; flex-wrap:wrap; margin-top:14px;}
+
+  .info-line{display:flex; justify-content:space-between; font-size:13px; padding:6px 0; border-bottom:1px solid var(--border);}
+  .info-line:last-child{border-bottom:none;}
+  .info-line .k{color:var(--text-muted);}
+
+  .admin-table{width:100%; border-collapse:collapse; font-size:12.5px;}
+  .admin-table th{text-align:left; color:var(--text-muted); font-weight:600; padding:6px 8px; border-bottom:1px solid var(--border); text-transform:uppercase; font-size:10.5px; letter-spacing:.04em;}
+  .admin-table td{padding:7px 8px; border-bottom:1px solid var(--border); vertical-align:middle;}
+  .admin-table tr:last-child td{border-bottom:none;}
+  .table-wrap{overflow-x:auto;}
+  .mini-btn{font-size:11.5px; padding:4px 9px; border-radius:6px;}
+
+  .toast-wrap{position:fixed; bottom:18px; left:50%; transform:translateX(-50%); z-index:80; display:flex; flex-direction:column; gap:8px; align-items:center;}
+  .toast{background:var(--text); color:var(--bg); padding:10px 16px; border-radius:8px; font-size:13px; box-shadow:0 8px 20px rgba(0,0,0,.25);}
+  .toast.err{background:var(--danger); color:#fff;}
+
+  .settings-grid{display:grid; gap:14px;}
+  fieldset{border:1px solid var(--border); border-radius:9px; padding:14px; margin:0;}
+  legend{font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:.04em; color:var(--text-muted); padding:0 6px;}
+  .two-col{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+  @media (max-width:480px){.two-col{grid-template-columns:1fr;}}
+
+  .visually-hidden{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0);}
+  @media (prefers-reduced-motion: reduce){ *{transition:none !important; animation:none !important;} }
+</style>
+
+<div id="app"><div class="skeleton">Cargando…</div></div>
+<div id="toasts" class="toast-wrap"></div>
+
+<script id="app-logic">
+(function(){
+  "use strict";
+
+  var TOTAL_DEFAULT = 28;
+  var STATUS = { DISPONIBLE:"disponible", AFUERA:"afuera", MANTENIMIENTO:"mantenimiento" };
+
+  function defaultState(){
+    var notebooks = [];
+    for (var i=1;i<=TOTAL_DEFAULT;i++){
+      notebooks.push({ id:i, status:STATUS.DISPONIBLE, alumno:null, profesor:null, curso:null, note:null, takenAt:null });
+    }
+    return {
+      schoolLabel:"Aula de Tecnología",
+      maxOut:6,
+      adminPassword:"aula2026",
+      notebooks:notebooks,
+      history:[]
+    };
+  }
+
+  var state = null;
+  try {
+    var raw = document.getElementById("state-data");
+    state = raw ? JSON.parse(raw.textContent) : null;
+  } catch(e){ state = null; }
+  if (!state || !Array.isArray(state.notebooks)) state = defaultState();
+
+  var ui = {
+    modal: null,          // {type:'card', id} | {type:'admin-login'} | {type:'settings'} | {type:'maint-on', id} | {type:'confirm-reset'} | {type:'history'} | {type:'bulk-retirar', ids} | {type:'bulk-devolver', ids} | {type:'bulk-maint-off', ids}
+    filter: "todas",
+    query: "",
+    adminUnlocked: false,
+    busy: false,
+    error: null,
+    selected: []
+  };
+  try { ui.adminUnlocked = sessionStorage.getItem("nb_admin_unlocked") === "1"; } catch(e){}
+
+  function escapeHtml(s){
+    return String(s==null?"":s).replace(/[&<>"']/g, function(c){
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+    });
+  }
+
+  function fmtTime(ts){
+    if (!ts) return "";
+    var d = new Date(ts);
+    var now = new Date();
+    var sameDay = d.toDateString() === now.toDateString();
+    var time = d.toLocaleTimeString("es-AR", {hour:"2-digit", minute:"2-digit"});
+    if (sameDay) return time;
+    var date = d.toLocaleDateString("es-AR", {day:"2-digit", month:"2-digit"});
+    return date + " " + time;
+  }
+
+  function countByStatus(s){
+    var c = {disponible:0, afuera:0, mantenimiento:0};
+    s.notebooks.forEach(function(n){ c[n.status] = (c[n.status]||0)+1; });
+    return c;
+  }
+  function outCount(s){ return countByStatus(s).afuera; }
+
+  function pushHistory(s, entry){
+    entry.ts = Date.now();
+    s.history = s.history || [];
+    s.history.unshift(entry);
+    if (s.history.length > 150) s.history.length = 150;
+  }
+
+  function findNotebook(s, id){ return s.notebooks.find(function(n){ return n.id === id; }); }
+
+  function statusLabel(st){
+    return {disponible:"Disponible", afuera:"Afuera", mantenimiento:"Mantenimiento"}[st] || st;
+  }
+
+  // ---------- rendering ----------
+
+  function renderBody(s){
+    return (
+      renderHeader(s) +
+      renderStats(s) +
+      '<div class="layout">' +
+        renderMain(s) +
+        renderSide(s) +
+      '</div>' +
+      renderModal(s)
+    );
+  }
+
+  function renderHeader(s){
+    return (
+    '<header class="top">' +
+      '<div class="brand">' +
+        '<div class="brand-mark">' + s.notebooks.length + '</div>' +
+        '<div><h1>' + escapeHtml(s.schoolLabel) + '</h1><p>Control de préstamo de notebooks</p></div>' +
+      '</div>' +
+      '<div style="display:flex; gap:8px; flex-wrap:wrap;">' +
+        (ui.adminUnlocked
+          ? '<button class="admin-btn active" data-action="open-settings" type="button"><span class="dot"></span> Sesión de administración</button>' +
+            '<button class="admin-btn" data-action="admin-logout" type="button">Salir</button>'
+          : '<button class="admin-btn" data-action="open-admin-login" type="button">Iniciar sesión</button>'
+        ) +
+      '</div>' +
+    '</header>'
+    );
+  }
+
+  function renderStats(s){
+    var c = countByStatus(s);
+    var out = outCount(s);
+    var full = out >= s.maxOut;
+    return (
+    '<div class="stats">' +
+      stat(c.disponible, "Disponibles") +
+      stat(c.afuera, "Afuera del aula") +
+      stat(c.mantenimiento, "En mantenimiento") +
+      '<div class="stat limit' + (full?' full':'') + '"><div class="n mono">' + out + ' / ' + s.maxOut + '</div><div class="l">Límite de salida</div></div>' +
+    '</div>'
+    );
+  }
+  function stat(n, l){ return '<div class="stat"><div class="n mono">' + n + '</div><div class="l">' + l + '</div></div>'; }
+
+  function renderMain(s){
+    var filtered = s.notebooks.filter(function(n){
+      if (ui.filter !== "todas" && n.status !== ui.filter) return false;
+      if (ui.query){
+        var q = ui.query.toLowerCase();
+        var hay = (String(n.id) + " " + (n.alumno||"") + " " + (n.profesor||"") + " " + (n.curso||"")).toLowerCase();
+        if (hay.indexOf(q) === -1) return false;
+      }
+      return true;
+    });
+
+    var chips = ["todas","disponible","afuera","mantenimiento"].map(function(f){
+      var label = f === "todas" ? "Todas" : statusLabel(f);
+      return '<button type="button" class="chip' + (ui.filter===f?' on':'') + '" data-action="filter" data-filter="' + f + '">' + label + '</button>';
+    }).join("");
+
+    var selectionStatus = ui.selected.length ? (findNotebook(s, ui.selected[0])||{}).status : null;
+
+    var cards = filtered.map(function(n){ return renderCard(n, selectionStatus); }).join("");
+    if (!filtered.length) cards = '<div class="empty" style="grid-column:1/-1;">No hay notebooks que coincidan con el filtro.</div>';
+
+    return (
+    '<div class="panel">' +
+      '<div class="panel-head">' +
+        '<h2>Notebooks (' + s.notebooks.length + ')</h2>' +
+        '<div class="filters">' + chips + '</div>' +
+      '</div>' +
+      '<div style="padding:0 18px;">' +
+        '<input class="search" type="text" placeholder="Buscar por número, alumno, profesor o curso…" value="' + escapeHtml(ui.query) + '" data-role="search" />' +
+      '</div>' +
+      '<div class="grid">' + cards + '</div>' +
+      (ui.adminUnlocked ? renderSelectionBar(selectionStatus) : '') +
+    '</div>'
+    );
+  }
+
+  function renderSelectionBar(selectionStatus){
+    var n = ui.selected.length;
+    if (!n) return '<div class="select-bar"><span class="hint" style="margin:0;">Tildá el casillero de varias notebooks del mismo estado para marcarlas juntas.</span></div>';
+    var label = n + (n===1 ? " notebook seleccionada" : " notebooks seleccionadas");
+    var actionBtn = "";
+    if (selectionStatus === "disponible") actionBtn = '<button class="btn primary" type="button" data-action="open-bulk-retirar">Retirar seleccionadas</button>';
+    else if (selectionStatus === "afuera") actionBtn = '<button class="btn primary" type="button" data-action="open-bulk-devolver">Marcar devueltas</button>';
+    else if (selectionStatus === "mantenimiento") actionBtn = '<button class="btn" type="button" data-action="open-bulk-maint-off">Volver a servicio</button>';
+    return '<div class="select-bar"><strong>' + label + '</strong><div style="display:flex; gap:8px; flex-wrap:wrap;">' + actionBtn + '<button class="btn ghost" type="button" data-action="clear-selection">Vaciar selección</button></div></div>';
+  }
+
+  function renderCard(n, selectionStatus){
+    var who = "";
+    if (n.status === "afuera") who = escapeHtml(n.alumno || n.profesor || "");
+    if (n.status === "mantenimiento") who = escapeHtml(n.note || "Fuera de servicio");
+    var body =
+      '<span class="pill ' + n.status + '">' + statusLabel(n.status) + '</span>' +
+      '<span class="id mono">#' + String(n.id).padStart(2,"0") + '</span>' +
+      (who ? '<span class="who">' + who + '</span>' : '<span class="who">&nbsp;</span>');
+
+    if (!ui.adminUnlocked){
+      return '<button type="button" class="card" data-action="open-card" data-id="' + n.id + '">' + body + '</button>';
+    }
+
+    var checked = ui.selected.indexOf(n.id) !== -1;
+    var disabled = selectionStatus && n.status !== selectionStatus;
+    return (
+    '<div class="card admin' + (checked?' checked':'') + (disabled?' disabled':'') + '" data-action="toggle-select" data-id="' + n.id + '">' +
+      '<div class="card-controls">' +
+        '<input type="checkbox" class="card-check" data-action="toggle-select" data-id="' + n.id + '" ' + (checked?'checked':'') + (disabled?' disabled':'') + ' aria-label="Seleccionar notebook #' + n.id + '" />' +
+        '<button type="button" class="dots-btn" data-action="open-card" data-id="' + n.id + '" aria-label="Ver detalles de la notebook #' + n.id + '">⋮</button>' +
+      '</div>' +
+      body +
+    '</div>'
+    );
+  }
+
+  function renderSide(s){
+    var feedItems = (s.history || []).slice(0, 8).map(function(h){
+      var who = [h.alumno, h.profesor ? "prof. " + h.profesor : null].filter(Boolean).join(" · ");
+      return '<li><span class="t">' + actionVerb(h.action) + '</span> · #' + String(h.id).padStart(2,"0") +
+             (who ? " · " + escapeHtml(who) : "") +
+             '<br><time class="mono">' + fmtTime(h.ts) + '</time></li>';
+    }).join("");
+    if (!feedItems) feedItems = '<li>Todavía no hay movimientos registrados.</li>';
+
+    return (
+    '<div class="side">' +
+      '<div class="panel howto">' +
+        '<div class="panel-head"><h2>Cómo funciona</h2></div>' +
+        '<div class="panel-body">' +
+          '<p style="margin-top:0;">Este panel lo gestiona solo la persona a cargo del aula. Cualquiera puede ver el estado de las notebooks, pero registrar un retiro o una devolución requiere iniciar sesión.</p>' +
+          '<ol>' +
+            '<li>Tocá una notebook <strong>disponible</strong> para registrar quién se la lleva.</li>' +
+            '<li>Tocá una notebook <strong>afuera</strong> para marcar su devolución.</li>' +
+          '</ol>' +
+          '<p class="hint">Máximo ' + s.maxOut + ' notebooks afuera del aula al mismo tiempo.</p>' +
+        '</div>' +
+      '</div>' +
+      '<div class="panel">' +
+        '<div class="panel-head"><h2>Actividad reciente</h2></div>' +
+        '<div class="panel-body" style="padding-top:6px;">' +
+          '<ul class="feed">' + feedItems + '</ul>' +
+        '</div>' +
+      '</div>' +
+    '</div>'
+    );
+  }
+
+  function actionVerb(a){
+    return {
+      retiro:"Retirada", devolucion:"Devuelta",
+      mantenimiento_on:"A mantenimiento", mantenimiento_off:"Vuelve a servicio", admin_force:"Ajuste admin", reset:"Reinicio general"
+    }[a] || a;
+  }
+
+  // ---------- modal ----------
+
+  function renderModal(s){
+    if (!ui.modal) return "";
+    var m = ui.modal;
+    if (m.type === "card") return modalWrap(renderCardModal(s, m));
+    if (m.type === "admin-login") return modalWrap(renderAdminLogin(s));
+    if (m.type === "settings") return modalWrap(renderSettings(s));
+    if (m.type === "history") return modalWrap(renderHistoryModal(s));
+    if (m.type === "maint-on") return modalWrap(renderMaintOn(s, m));
+    if (m.type === "confirm-reset") return modalWrap(renderConfirmReset(s));
+    if (m.type === "bulk-retirar") return modalWrap(renderBulkRetirar(s, m));
+    if (m.type === "bulk-devolver") return modalWrap(renderBulkConfirm(s, m, "devolver"));
+    if (m.type === "bulk-maint-off") return modalWrap(renderBulkConfirm(s, m, "maint-off"));
+    return "";
+  }
+  function modalWrap(inner){
+    return '<div class="overlay" data-action="overlay-close">' + inner + '</div>';
+  }
+
+  function renderCardModal(s, m){
+    var n = findNotebook(s, m.id);
+    if (!n) return '<div class="modal"><div class="modal-body">No se encontró la notebook.</div></div>';
+    var body = "";
+    var title = "Notebook #" + String(n.id).padStart(2,"0");
+    var admin = ui.adminUnlocked;
+
+    if (n.status === "disponible"){
+      if (admin){
+        var out = outCount(s);
+        var blocked = out >= s.maxOut;
+        body =
+          (blocked ? '<div class="field-error">Ya hay ' + out + '/' + s.maxOut + ' notebooks afuera. Esperá a que devuelvan alguna antes de retirar otra.</div>' : '') +
+          '<label for="f-alumno">Nombre y apellido del alumno/a</label>' +
+          '<input id="f-alumno" type="text" placeholder="Ej: Martina Gómez" data-role="alumno" />' +
+          '<label for="f-profesor">Nombre y apellido del profesor/a</label>' +
+          '<input id="f-profesor" type="text" placeholder="Ej: Juan Pérez" data-role="profesor" />' +
+          '<label for="f-curso">Curso / destino (opcional)</label>' +
+          '<input id="f-curso" type="text" placeholder="Ej: 3° B — Secundaria" data-role="curso" />' +
+          '<div class="hint" id="reserve-error" style="display:none;color:var(--danger);"></div>' +
+          '<div class="btn-row">' +
+            '<button class="btn primary" type="button" data-action="do-retirar" data-id="' + n.id + '" ' + (blocked?'disabled':'') + '>Registrar retiro</button>' +
+            '<button class="btn ghost" type="button" data-action="close-modal">Cancelar</button>' +
+          '</div>';
+      } else {
+        body = '<p class="hint" style="margin-top:0;">Esta notebook está disponible en el aula.</p>';
+      }
+    } else if (n.status === "afuera"){
+      body =
+        '<div class="info-line"><span class="k">Alumno/a</span><span>' + escapeHtml(n.alumno||"—") + '</span></div>' +
+        '<div class="info-line"><span class="k">Profesor/a</span><span>' + escapeHtml(n.profesor||"—") + '</span></div>' +
+        '<div class="info-line"><span class="k">Curso / destino</span><span>' + escapeHtml(n.curso||"—") + '</span></div>' +
+        '<div class="info-line"><span class="k">Retirada</span><span class="mono">' + fmtTime(n.takenAt) + '</span></div>' +
+        (admin
+          ? '<div class="btn-row"><button class="btn primary" type="button" data-action="do-devolver" data-id="' + n.id + '">Marcar devolución</button></div>'
+          : '');
+    } else if (n.status === "mantenimiento"){
+      body =
+        '<div class="info-line"><span class="k">Motivo</span><span>' + escapeHtml(n.note||"—") + '</span></div>' +
+        (admin
+          ? '<div class="btn-row"><button class="btn" type="button" data-action="admin-maint-off" data-id="' + n.id + '">Volver a servicio</button></div>'
+          : '<p class="hint">Fuera de servicio. Contactá al encargado del aula.</p>');
+    }
+
+    if (!admin && n.status !== "mantenimiento"){
+      body += '<p class="hint" style="margin-top:14px;"><button type="button" class="btn ghost" style="padding:0; text-decoration:underline; color:var(--accent);" data-action="open-admin-login">Iniciar sesión</button> para registrar un movimiento.</p>';
+    }
+
+    if (admin && n.status !== "mantenimiento"){
+      body += '<div class="btn-row" style="border-top:1px solid var(--border); padding-top:12px; margin-top:16px;">' +
+        '<button class="btn mini-btn" type="button" data-action="admin-force-available" data-id="' + n.id + '">Forzar a disponible</button>' +
+        '<button class="btn mini-btn" type="button" data-action="open-maint-on" data-id="' + n.id + '">Enviar a mantenimiento</button>' +
+        '</div>';
+    }
+
+    return (
+    '<div class="modal">' +
+      '<div class="modal-head"><h3>' + title + '</h3><button class="close-x" type="button" data-action="close-modal" aria-label="Cerrar">✕</button></div>' +
+      '<div class="modal-body">' + body + '</div>' +
+    '</div>'
+    );
+  }
+
+  function renderAdminLogin(s){
+    return (
+    '<div class="modal">' +
+      '<div class="modal-head"><h3>Modo administrador</h3><button class="close-x" type="button" data-action="close-modal" aria-label="Cerrar">✕</button></div>' +
+      '<div class="modal-body">' +
+        '<label for="f-pass">Contraseña</label>' +
+        '<input id="f-pass" type="password" data-role="admin-pass" placeholder="Contraseña de administrador" />' +
+        (ui.error ? '<div class="field-error">' + escapeHtml(ui.error) + '</div>' : '') +
+        '<p class="hint">Esta contraseña es solo un filtro simple para el aula, no es una medida de seguridad real: cualquiera con acceso al código de la página puede verla.</p>' +
+        '<div class="btn-row">' +
+          '<button class="btn primary" type="button" data-action="do-admin-login">Entrar</button>' +
+          '<button class="btn ghost" type="button" data-action="close-modal">Cancelar</button>' +
+        '</div>' +
+      '</div>' +
+    '</div>'
+    );
+  }
+
+  function renderSettings(s){
+    return (
+    '<div class="modal" style="max-width:460px;">' +
+      '<div class="modal-head"><h3>Administración</h3><button class="close-x" type="button" data-action="close-modal" aria-label="Cerrar">✕</button></div>' +
+      '<div class="modal-body">' +
+        '<div class="settings-grid">' +
+          '<fieldset>' +
+            '<legend>General</legend>' +
+            '<label for="f-label">Nombre del aula</label>' +
+            '<input id="f-label" type="text" data-role="school-label" value="' + escapeHtml(s.schoolLabel) + '" />' +
+            '<label for="f-max">Máximo de notebooks fuera al mismo tiempo</label>' +
+            '<input id="f-max" type="number" min="1" max="' + s.notebooks.length + '" data-role="max-out" value="' + s.maxOut + '" />' +
+          '</fieldset>' +
+          '<fieldset>' +
+            '<legend>Contraseña de administrador</legend>' +
+            '<label for="f-newpass">Nueva contraseña (dejar vacío para no cambiar)</label>' +
+            '<input id="f-newpass" type="text" data-role="new-pass" placeholder="Nueva contraseña" />' +
+          '</fieldset>' +
+          '<fieldset>' +
+            '<legend>Inventario</legend>' +
+            '<label for="f-total">Cantidad total de notebooks</label>' +
+            '<input id="f-total" type="number" min="1" max="200" data-role="total-count" value="' + s.notebooks.length + '" />' +
+            '<p class="hint">Si aumentás el número se agregan notebooks nuevas al final; si lo bajás se quitan las de mayor numeración que estén disponibles.</p>' +
+          '</fieldset>' +
+          (ui.error ? '<div class="field-error">' + escapeHtml(ui.error) + '</div>' : '') +
+        '</div>' +
+        '<div class="btn-row">' +
+          '<button class="btn primary" type="button" data-action="save-settings">Guardar cambios</button>' +
+          '<button class="btn" type="button" data-action="open-history">Ver historial completo</button>' +
+        '</div>' +
+        '<div class="btn-row">' +
+          '<button class="btn" type="button" data-action="export-history">Exportar historial (CSV)</button>' +
+          '<button class="btn danger" type="button" data-action="ask-reset">Marcar todas disponibles</button>' +
+        '</div>' +
+      '</div>' +
+    '</div>'
+    );
+  }
+
+  function renderMaintOn(s, m){
+    var n = findNotebook(s, m.id);
+    return (
+    '<div class="modal">' +
+      '<div class="modal-head"><h3>Enviar #' + String(m.id).padStart(2,"0") + ' a mantenimiento</h3><button class="close-x" type="button" data-action="close-modal" aria-label="Cerrar">✕</button></div>' +
+      '<div class="modal-body">' +
+        '<label for="f-motivo">Motivo</label>' +
+        '<input id="f-motivo" type="text" data-role="motivo" placeholder="Ej: pantalla rota, no carga la batería…" />' +
+        '<div class="btn-row">' +
+          '<button class="btn danger" type="button" data-action="confirm-maint-on" data-id="' + m.id + '">Enviar a mantenimiento</button>' +
+          '<button class="btn ghost" type="button" data-action="close-modal">Cancelar</button>' +
+        '</div>' +
+      '</div>' +
+    '</div>'
+    );
+  }
+
+  function renderConfirmReset(s){
+    return (
+    '<div class="modal" style="max-width:380px;">' +
+      '<div class="modal-head"><h3>Confirmar reinicio</h3><button class="close-x" type="button" data-action="close-modal" aria-label="Cerrar">✕</button></div>' +
+      '<div class="modal-body">' +
+        '<p style="margin-top:0;">Esto va a marcar como <strong>disponibles</strong> todas las notebooks que no estén en mantenimiento, borrando reservas y préstamos activos. Usalo al final del día si quedaron datos sueltos.</p>' +
+        '<div class="btn-row"><button class="btn danger" type="button" data-action="do-reset">Sí, reiniciar todo</button><button class="btn ghost" type="button" data-action="close-modal">Cancelar</button></div>' +
+      '</div>' +
+    '</div>'
+    );
+  }
+
+  function renderBulkRetirar(s, m){
+    var nums = m.ids.slice().sort(function(a,b){ return a-b; }).map(function(id){ return "#" + String(id).padStart(2,"0"); }).join(", ");
+    var out = outCount(s);
+    var wouldBe = out + m.ids.length;
+    var blocked = wouldBe > s.maxOut;
+    return (
+    '<div class="modal">' +
+      '<div class="modal-head"><h3>Retirar ' + m.ids.length + ' notebooks</h3><button class="close-x" type="button" data-action="close-modal" aria-label="Cerrar">✕</button></div>' +
+      '<div class="modal-body">' +
+        '<p class="hint mono" style="margin-top:0;">' + nums + '</p>' +
+        (blocked ? '<div class="field-error">Con estas ' + m.ids.length + ' pasarías el máximo (quedarían ' + wouldBe + '/' + s.maxOut + ' afuera). Elegí menos notebooks o subí el límite en Administración.</div>' : '') +
+        '<label for="f-profesor">Nombre y apellido del profesor/a</label>' +
+        '<input id="f-profesor" type="text" placeholder="Ej: Juan Pérez" data-role="profesor" />' +
+        '<label for="f-alumno">Nombre y apellido del alumno/a (opcional)</label>' +
+        '<input id="f-alumno" type="text" placeholder="Dejalo vacío si reparte entre varios alumnos" data-role="alumno" />' +
+        '<label for="f-curso">Curso / destino (opcional)</label>' +
+        '<input id="f-curso" type="text" placeholder="Ej: 3° B — Secundaria" data-role="curso" />' +
+        '<div class="hint" id="bulk-error" style="display:none;color:var(--danger);"></div>' +
+        '<div class="btn-row">' +
+          '<button class="btn primary" type="button" data-action="do-bulk-retirar" ' + (blocked?'disabled':'') + '>Retirar ' + m.ids.length + '</button>' +
+          '<button class="btn ghost" type="button" data-action="close-modal">Cancelar</button>' +
+        '</div>' +
+      '</div>' +
+    '</div>'
+    );
+  }
+
+  function renderBulkConfirm(s, m, kind){
+    var nums = m.ids.slice().sort(function(a,b){ return a-b; }).map(function(id){ return "#" + String(id).padStart(2,"0"); }).join(", ");
+    var title = kind === "devolver" ? ("Marcar devueltas (" + m.ids.length + ")") : ("Volver a servicio (" + m.ids.length + ")");
+    var action = kind === "devolver" ? "do-bulk-devolver" : "do-bulk-maint-off";
+    var desc = kind === "devolver" ? "Se van a marcar como disponibles." : "Van a quedar disponibles para usar de nuevo.";
+    return (
+    '<div class="modal" style="max-width:400px;">' +
+      '<div class="modal-head"><h3>' + title + '</h3><button class="close-x" type="button" data-action="close-modal" aria-label="Cerrar">✕</button></div>' +
+      '<div class="modal-body">' +
+        '<p class="mono" style="margin-top:0;">' + nums + '</p>' +
+        '<p class="hint">' + desc + '</p>' +
+        '<div class="btn-row"><button class="btn primary" type="button" data-action="' + action + '">Confirmar</button><button class="btn ghost" type="button" data-action="close-modal">Cancelar</button></div>' +
+      '</div>' +
+    '</div>'
+    );
+  }
+
+  function renderHistoryModal(s){
+    var rows = (s.history||[]).map(function(h){
+      return '<tr><td class="mono">' + fmtTime(h.ts) + '</td><td>#' + String(h.id).padStart(2,"0") + '</td><td>' + actionVerb(h.action) + '</td><td>' + escapeHtml(h.alumno||"—") + '</td><td>' + escapeHtml(h.profesor||"—") + '</td><td>' + escapeHtml(h.curso||"—") + '</td></tr>';
+    }).join("");
+    if (!rows) rows = '<tr><td colspan="6" class="empty">Sin movimientos todavía.</td></tr>';
+    return (
+    '<div class="modal" style="max-width:720px;">' +
+      '<div class="modal-head"><h3>Historial completo</h3><button class="close-x" type="button" data-action="close-modal" aria-label="Cerrar">✕</button></div>' +
+      '<div class="modal-body">' +
+        '<div class="table-wrap"><table class="admin-table"><thead><tr><th>Hora</th><th>Nº</th><th>Acción</th><th>Alumno/a</th><th>Profesor/a</th><th>Curso/destino</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+      '</div>' +
+      '<div class="modal-foot"><button class="btn" type="button" data-action="export-history">Exportar CSV</button><button class="btn primary" type="button" data-action="close-modal">Cerrar</button></div>' +
+    '</div>'
+    );
+  }
+
+  // ---------- app plumbing ----------
+
+  var lastModalKey = null;
+  function renderApp(){
+    document.getElementById("app").innerHTML = renderBody(state);
+    var modalKey = ui.modal ? (ui.modal.type + ":" + (ui.modal.id||"") + ":" + (ui.modal.kind||"")) : null;
+    if (modalKey && modalKey !== lastModalKey) focusFirstField();
+    lastModalKey = modalKey;
+  }
+  function focusFirstField(){
+    var m = document.querySelector('.modal input[type="text"], .modal input[type="password"], .modal input[type="number"]');
+    if (m) setTimeout(function(){ m.focus(); }, 30);
+  }
+
+  function toast(msg, isErr){
+    var wrap = document.getElementById("toasts");
+    var el = document.createElement("div");
+    el.className = "toast" + (isErr ? " err" : "");
+    el.textContent = msg;
+    wrap.appendChild(el);
+    setTimeout(function(){ el.remove(); }, 3200);
+  }
+
+  function buildDocument(s){
+    var logic = document.getElementById("app-logic").outerHTML;
+    var styleTag = document.getElementById("app-style");
+    var fontsTag = document.getElementById("app-fonts");
+    var style = styleTag ? styleTag.outerHTML : "<style id=\"app-style\"></style>";
+    var fonts = fontsTag ? fontsTag.outerHTML : "";
+    var head =
+      "<title>Control de Notebooks</title>\n" +
+      "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" />\n" +
+      "<link rel=\"preconnect\" href=\"https://fonts.googleapis.com\">\n" +
+      "<link rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin>\n" +
+      fonts + "\n" +
+      style;
+    return "<!doctype html>\n<html lang=\"es\">\n<head>\n<meta charset=\"utf-8\">\n" +
+      head +
+      "\n</head>\n<body>\n" +
+      "<div id=\"app\"><div class=\"skeleton\">Cargando…</div></div>\n" +
+      "<div id=\"toasts\" class=\"toast-wrap\"></div>\n" +
+      "<script id=\"state-data\" type=\"application/json\">" + JSON.stringify(s).replace(/</g,"\\u003c") + "<" + "/script>\n" +
+      logic +
+      "\n</body>\n</html>";
+  }
+
+  var isPublishing = false;
+  function persist(nextState, successMsg){
+    state = nextState;
+    renderApp();
+    if (typeof window.claude === "undefined"){
+      toast(successMsg + " (vista previa local, sin guardado compartido)");
+      return;
+    }
+    if (isPublishing) return;
+    isPublishing = true;
+    toast("Guardando…");
+    claude.use("artifact").then(function(artifact){
+      if (!artifact){
+        toast("No se pudo conectar el guardado en este visor.", true);
+        isPublishing = false;
+        return;
+      }
+      var html = buildDocument(state);
+      artifact.publish(html).then(function(){
+        // view reloads automatically
+      }).catch(function(err){
+        isPublishing = false;
+        if (!err || err.code === "conflict"){ return; } // reload incoming
+        if (err.code === "not_writer" || err.code === "not_granted"){
+          toast("No tenés permiso para guardar cambios en esta página.", true);
+        } else {
+          toast("No se pudo guardar: " + (err.message||err.code||"error"), true);
+        }
+      });
+    }).catch(function(){
+      isPublishing = false;
+      toast("No se pudo conectar el guardado en este visor.", true);
+    });
+  }
+
+  // ---------- actions ----------
+
+  function openCard(id){ ui.modal = {type:"card", id:id}; ui.error=null; renderApp(); }
+  function closeModal(){ ui.modal = null; ui.error = null; renderApp(); }
+
+  function doRetirar(id){
+    if (!ui.adminUnlocked) return;
+    var alumno = (document.querySelector('[data-role="alumno"]')||{}).value || "";
+    var profesor = (document.querySelector('[data-role="profesor"]')||{}).value || "";
+    var curso = (document.querySelector('[data-role="curso"]')||{}).value || "";
+    alumno = alumno.trim(); profesor = profesor.trim(); curso = curso.trim();
+    var errEl = document.getElementById("reserve-error");
+    if (!alumno || !profesor){
+      if (errEl){ errEl.style.display="block"; errEl.textContent = "Completá el nombre del alumno/a y del profesor/a."; }
+      return;
+    }
+    if (outCount(state) >= state.maxOut){
+      if (errEl){ errEl.style.display="block"; errEl.textContent = "Se alcanzó el máximo de notebooks fuera del aula."; }
+      return;
+    }
+    var next = JSON.parse(JSON.stringify(state));
+    var n = findNotebook(next, id);
+    if (!n || n.status !== "disponible") return;
+    n.status = "afuera"; n.alumno = alumno; n.profesor = profesor; n.curso = curso || null; n.takenAt = Date.now();
+    pushHistory(next, {id:id, action:"retiro", alumno:alumno, profesor:profesor, curso:n.curso});
+    ui.modal = null;
+    persist(next, "Notebook #" + id + " retirada");
+  }
+
+  function doDevolver(id){
+    if (!ui.adminUnlocked) return;
+    var next = JSON.parse(JSON.stringify(state));
+    var n = findNotebook(next, id);
+    if (!n || n.status !== "afuera") return;
+    pushHistory(next, {id:id, action:"devolucion", alumno:n.alumno, profesor:n.profesor, curso:n.curso});
+    n.status = "disponible"; n.alumno = null; n.profesor = null; n.curso = null; n.takenAt = null;
+    ui.modal = null;
+    persist(next, "Devolución registrada");
+  }
+
+  function adminForceAvailable(id){
+    if (!ui.adminUnlocked) return;
+    var next = JSON.parse(JSON.stringify(state));
+    var n = findNotebook(next, id);
+    if (!n) return;
+    pushHistory(next, {id:id, action:"admin_force", alumno:n.alumno, profesor:n.profesor, curso:n.curso});
+    n.status = "disponible"; n.alumno=null; n.profesor=null; n.curso=null; n.takenAt=null;
+    ui.modal = null;
+    persist(next, "Notebook #" + id + " liberada por administración");
+  }
+
+  function openMaintOn(id){ ui.modal = {type:"maint-on", id:id}; renderApp(); }
+
+  function confirmMaintOn(id){
+    if (!ui.adminUnlocked) return;
+    var motivo = (document.querySelector('[data-role="motivo"]')||{}).value || "";
+    motivo = motivo.trim();
+    var next = JSON.parse(JSON.stringify(state));
+    var n = findNotebook(next, id);
+    if (!n) return;
+    n.status = "mantenimiento"; n.alumno=null; n.profesor=null; n.curso=null; n.note = motivo || "Fuera de servicio";
+    pushHistory(next, {id:id, action:"mantenimiento_on"});
+    ui.modal = null;
+    persist(next, "Notebook #" + id + " enviada a mantenimiento");
+  }
+
+  // ---------- selección múltiple ----------
+
+  function clearSelection(){ ui.selected = []; renderApp(); }
+
+  function toggleSelect(id){
+    if (!ui.adminUnlocked) return;
+    var n = findNotebook(state, id);
+    if (!n) return;
+    var idx = ui.selected.indexOf(id);
+    if (idx !== -1){ ui.selected.splice(idx,1); renderApp(); return; }
+    if (ui.selected.length){
+      var first = findNotebook(state, ui.selected[0]);
+      if (first && first.status !== n.status){
+        toast("Seleccioná notebooks del mismo estado a la vez.", true);
+        return;
+      }
+    }
+    ui.selected.push(id);
+    renderApp();
+  }
+
+  function openBulkRetirar(){ if (!ui.selected.length) return; ui.modal = {type:"bulk-retirar", ids:ui.selected.slice()}; renderApp(); }
+  function openBulkDevolver(){ if (!ui.selected.length) return; ui.modal = {type:"bulk-devolver", ids:ui.selected.slice()}; renderApp(); }
+  function openBulkMaintOff(){ if (!ui.selected.length) return; ui.modal = {type:"bulk-maint-off", ids:ui.selected.slice()}; renderApp(); }
+
+  function doBulkRetirar(){
+    if (!ui.adminUnlocked || !ui.modal || ui.modal.type !== "bulk-retirar") return;
+    var ids = ui.modal.ids;
+    var profesor = (document.querySelector('[data-role="profesor"]')||{}).value || "";
+    var alumno = (document.querySelector('[data-role="alumno"]')||{}).value || "";
+    var curso = (document.querySelector('[data-role="curso"]')||{}).value || "";
+    profesor = profesor.trim(); alumno = alumno.trim(); curso = curso.trim();
+    var errEl = document.getElementById("bulk-error");
+    if (!profesor){
+      if (errEl){ errEl.style.display="block"; errEl.textContent = "Completá el nombre del profesor/a."; }
+      return;
+    }
+    if (outCount(state) + ids.length > state.maxOut){
+      if (errEl){ errEl.style.display="block"; errEl.textContent = "Se pasaría el máximo de notebooks afuera del aula."; }
+      return;
+    }
+    var next = JSON.parse(JSON.stringify(state));
+    var moved = 0;
+    ids.forEach(function(id){
+      var n = findNotebook(next, id);
+      if (!n || n.status !== "disponible") return;
+      n.status = "afuera"; n.profesor = profesor; n.alumno = alumno || null; n.curso = curso || null; n.takenAt = Date.now();
+      pushHistory(next, {id:id, action:"retiro", alumno:n.alumno, profesor:profesor, curso:n.curso});
+      moved++;
+    });
+    ui.modal = null; ui.selected = [];
+    persist(next, moved + " notebooks retiradas");
+  }
+
+  function doBulkDevolver(){
+    if (!ui.adminUnlocked || !ui.modal || ui.modal.type !== "bulk-devolver") return;
+    var ids = ui.modal.ids;
+    var next = JSON.parse(JSON.stringify(state));
+    var moved = 0;
+    ids.forEach(function(id){
+      var n = findNotebook(next, id);
+      if (!n || n.status !== "afuera") return;
+      pushHistory(next, {id:id, action:"devolucion", alumno:n.alumno, profesor:n.profesor, curso:n.curso});
+      n.status = "disponible"; n.alumno=null; n.profesor=null; n.curso=null; n.takenAt=null;
+      moved++;
+    });
+    ui.modal = null; ui.selected = [];
+    persist(next, moved + " notebooks devueltas");
+  }
+
+  function doBulkMaintOff(){
+    if (!ui.adminUnlocked || !ui.modal || ui.modal.type !== "bulk-maint-off") return;
+    var ids = ui.modal.ids;
+    var next = JSON.parse(JSON.stringify(state));
+    var moved = 0;
+    ids.forEach(function(id){
+      var n = findNotebook(next, id);
+      if (!n || n.status !== "mantenimiento") return;
+      n.status = "disponible"; n.note = null;
+      pushHistory(next, {id:id, action:"mantenimiento_off"});
+      moved++;
+    });
+    ui.modal = null; ui.selected = [];
+    persist(next, moved + " notebooks vuelven a servicio");
+  }
+
+  function adminMaintOff(id){
+    if (!ui.adminUnlocked) return;
+    var next = JSON.parse(JSON.stringify(state));
+    var n = findNotebook(next, id);
+    if (!n) return;
+    n.status = "disponible"; n.note = null;
+    pushHistory(next, {id:id, action:"mantenimiento_off"});
+    ui.modal = null;
+    persist(next, "Notebook #" + id + " vuelve a servicio");
+  }
+
+  function openAdminLogin(){ ui.modal = {type:"admin-login"}; ui.error=null; renderApp(); }
+  function doAdminLogin(){
+    var pass = (document.querySelector('[data-role="admin-pass"]')||{}).value || "";
+    if (pass === state.adminPassword){
+      ui.adminUnlocked = true;
+      try { sessionStorage.setItem("nb_admin_unlocked","1"); } catch(e){}
+      ui.modal = null; ui.error = null;
+      renderApp();
+      toast("Modo administrador activado");
+    } else {
+      ui.error = "Contraseña incorrecta.";
+      renderApp();
+    }
+  }
+  function adminLogout(){
+    ui.adminUnlocked = false;
+    try { sessionStorage.removeItem("nb_admin_unlocked"); } catch(e){}
+    renderApp();
+  }
+
+  function openSettings(){ ui.modal = {type:"settings"}; ui.error=null; renderApp(); }
+  function openHistory(){ ui.modal = {type:"history"}; renderApp(); }
+
+  function saveSettings(){
+    if (!ui.adminUnlocked) return;
+    var label = (document.querySelector('[data-role="school-label"]')||{}).value || state.schoolLabel;
+    var maxOut = parseInt((document.querySelector('[data-role="max-out"]')||{}).value, 10);
+    var newPass = (document.querySelector('[data-role="new-pass"]')||{}).value || "";
+    var totalCount = parseInt((document.querySelector('[data-role="total-count"]')||{}).value, 10);
+
+    var next = JSON.parse(JSON.stringify(state));
+    if (label.trim()) next.schoolLabel = label.trim();
+    if (!isNaN(maxOut) && maxOut >= 1) next.maxOut = maxOut;
+    if (newPass.trim()) next.adminPassword = newPass.trim();
+
+    if (!isNaN(totalCount) && totalCount < 1){
+      ui.error = "La cantidad total de notebooks debe ser al menos 1.";
+      renderApp();
+      return;
+    }
+    if (!isNaN(totalCount) && totalCount >= 1 && totalCount !== next.notebooks.length){
+      if (totalCount > next.notebooks.length){
+        for (var i = next.notebooks.length + 1; i <= totalCount; i++){
+          next.notebooks.push({id:i, status:"disponible", alumno:null, profesor:null, curso:null, note:null, takenAt:null});
+        }
+      } else {
+        // Solo se pueden quitar las de mayor numeración, para no dejar huecos
+        // en la numeración física (1..N). Bloquea si alguna de esas está afuera.
+        var toDrop = next.notebooks.filter(function(n){ return n.id > totalCount; });
+        var blocking = toDrop.filter(function(n){ return n.status === "afuera"; });
+        if (blocking.length){
+          var nums = blocking.map(function(n){ return "#" + String(n.id).padStart(2,"0"); }).join(", ");
+          ui.error = "No se puede bajar a " + totalCount + ": " + nums + " está" + (blocking.length>1?"n":"") + " afuera. Esperá a que vuelva(n) antes de quitarla(s) del sistema.";
+          renderApp();
+          return;
+        }
+        next.notebooks = next.notebooks.filter(function(n){ return n.id <= totalCount; });
+      }
+    }
+
+    ui.modal = null; ui.error = null;
+    persist(next, "Configuración guardada");
+  }
+
+  function askReset(){ ui.modal = {type:"confirm-reset"}; renderApp(); }
+
+  function doReset(){
+    if (!ui.adminUnlocked) return;
+    var next = JSON.parse(JSON.stringify(state));
+    next.notebooks.forEach(function(n){
+      if (n.status !== "mantenimiento"){
+        pushHistory(next, {id:n.id, action:"reset", alumno:n.alumno, profesor:n.profesor, curso:n.curso});
+        n.status = "disponible"; n.alumno=null; n.profesor=null; n.curso=null; n.takenAt=null;
+      }
+    });
+    ui.modal = null;
+    persist(next, "Todas las notebooks disponibles se reiniciaron");
+  }
+
+  function exportHistory(){
+    var rows = [["hora_iso","numero","accion","alumno","profesor","curso_destino"]];
+    (state.history||[]).forEach(function(h){
+      rows.push([new Date(h.ts).toISOString(), h.id, actionVerb(h.action), h.alumno||"", h.profesor||"", h.curso||""]);
+    });
+    var csv = rows.map(function(r){
+      return r.map(function(v){
+        var s = String(v==null?"":v);
+        if (/[",\n]/.test(s)) s = '"' + s.replace(/"/g,'""') + '"';
+        return s;
+      }).join(",");
+    }).join("\n");
+
+    if (typeof window.claude === "undefined"){
+      toast("Exportar CSV solo funciona en la página publicada.", true);
+      return;
+    }
+    claude.use("downloads").then(function(dl){
+      if (!dl){ toast("La descarga no está disponible en este visor.", true); return; }
+      dl.save({filename:"historial-notebooks.csv", data: csv}).then(function(){
+        toast("Historial exportado");
+      }).catch(function(err){
+        if (err && err.code === "declined") return;
+        toast("No se pudo exportar: " + (err && err.message || "error"), true);
+      });
+    });
+  }
+
+  // ---------- event delegation ----------
+
+  document.addEventListener("click", function(e){
+    var t = e.target.closest("[data-action]");
+    if (!t) return;
+    if (isPublishing) return;
+    var action = t.getAttribute("data-action");
+    var id = t.getAttribute("data-id") ? parseInt(t.getAttribute("data-id"),10) : null;
+
+    switch(action){
+      case "overlay-close": if (e.target === t) closeModal(); break;
+      case "close-modal": closeModal(); break;
+      case "open-card": openCard(id); break;
+      case "do-retirar": doRetirar(id); break;
+      case "do-devolver": doDevolver(id); break;
+      case "admin-force-available": adminForceAvailable(id); break;
+      case "open-maint-on": openMaintOn(id); break;
+      case "confirm-maint-on": confirmMaintOn(id); break;
+      case "admin-maint-off": adminMaintOff(id); break;
+      case "open-admin-login": openAdminLogin(); break;
+      case "do-admin-login": doAdminLogin(); break;
+      case "admin-logout": adminLogout(); break;
+      case "open-settings": openSettings(); break;
+      case "open-history": openHistory(); break;
+      case "save-settings": saveSettings(); break;
+      case "ask-reset": askReset(); break;
+      case "do-reset": doReset(); break;
+      case "export-history": exportHistory(); break;
+      case "filter": ui.filter = t.getAttribute("data-filter"); renderApp(); break;
+      case "toggle-select": toggleSelect(id); break;
+      case "clear-selection": clearSelection(); break;
+      case "open-bulk-retirar": openBulkRetirar(); break;
+      case "open-bulk-devolver": openBulkDevolver(); break;
+      case "open-bulk-maint-off": openBulkMaintOff(); break;
+      case "do-bulk-retirar": doBulkRetirar(); break;
+      case "do-bulk-devolver": doBulkDevolver(); break;
+      case "do-bulk-maint-off": doBulkMaintOff(); break;
+    }
+  });
+
+  document.addEventListener("input", function(e){
+    if (e.target.matches('[data-role="search"]')){
+      ui.query = e.target.value;
+      var caret = e.target.selectionStart;
+      renderApp();
+      var el = document.querySelector('[data-role="search"]');
+      if (el){ el.focus(); try{ el.setSelectionRange(caret, caret); }catch(_e){} }
+    }
+  });
+
+  document.addEventListener("keydown", function(e){
+    if (e.key === "Escape" && ui.modal) closeModal();
+    if (e.key === "Enter"){
+      var active = document.activeElement;
+      if (active && active.matches('[data-role="alumno"], [data-role="profesor"], [data-role="curso"]')){
+        var btn = document.querySelector('[data-action="do-retirar"]') || document.querySelector('[data-action="do-bulk-retirar"]');
+        if (btn && !btn.disabled) btn.click();
+      }
+      if (active && active.matches('[data-role="admin-pass"]')) doAdminLogin();
+    }
+  });
+
+  renderApp();
+})();
+</script>
