@@ -207,10 +207,11 @@
 
   label{display:block; font-size:12.5px; font-weight:600; margin-bottom:5px; margin-top:14px;}
   label:first-child{margin-top:0;}
-  input[type=text], input[type=number], input[type=password], input[type=time]{
+  input[type=text], input[type=number], input[type=password], input[type=time], select.field{
     width:100%; border:1px solid var(--border); background:var(--surface-alt); color:var(--text);
     padding:9px 11px; border-radius:8px; font-size:14px;
   }
+  select.field{cursor:pointer;}
   .hint{font-size:11.5px; color:var(--text-muted); margin-top:4px;}
   .field-error{font-size:12px; color:var(--danger); margin-top:5px;}
 
@@ -326,8 +327,20 @@
 
   function findNotebook(s, id){ return s.notebooks.find(function(n){ return n.id === id; }); }
 
+  function lastMovement(s, id){
+    return (s.history || []).find(function(h){ return h.id === id; }) || null;
+  }
+
   function statusLabel(st){
     return {disponible:"Disponible", afuera:"Afuera", mantenimiento:"Mantenimiento"}[st] || st;
+  }
+
+  var CURSOS = ["1° A","1° B","2° A","2° B","3° A","3° B","4° Eco","4° Soc","5° Eco","5° Soc","6° Eco","6° Soc"];
+  function cursoSelect(selected){
+    var opts = '<option value="">— Sin especificar —</option>' + CURSOS.map(function(c){
+      return '<option value="' + escapeHtml(c) + '"' + (c === selected ? ' selected' : '') + '>' + escapeHtml(c) + '</option>';
+    }).join("");
+    return '<select id="f-curso" class="field" data-role="curso">' + opts + '</select>';
   }
 
   // ---------- rendering ----------
@@ -516,18 +529,25 @@
     var title = "Notebook #" + String(n.id).padStart(2,"0");
     var admin = ui.adminUnlocked;
 
+    var lm = lastMovement(s, n.id);
+    var infoBlock =
+      '<div class="info-line"><span class="k">Estado</span><span class="pill ' + n.status + '">' + statusLabel(n.status) + '</span></div>' +
+      '<div class="info-line"><span class="k">Último movimiento</span><span>' + (lm ? actionVerb(lm.action) + ' · ' + '<span class="mono">' + fmtTime(lm.ts) + '</span>' : '—') + '</span></div>';
+
     if (n.status === "disponible"){
       if (admin){
         var out = outCount(s);
         var blocked = out >= s.maxOut;
         body =
+          infoBlock +
+          '<p class="hint" style="margin:12px 0 2px;">Registrar retiro</p>' +
           (blocked ? '<div class="field-error">Ya hay ' + out + '/' + s.maxOut + ' notebooks afuera. Esperá a que devuelvan alguna antes de retirar otra.</div>' : '') +
           '<label for="f-alumno">Nombre y apellido del alumno/a</label>' +
           '<input id="f-alumno" type="text" placeholder="Ej: Martina Gómez" data-role="alumno" />' +
           '<label for="f-profesor">Nombre y apellido del profesor/a</label>' +
           '<input id="f-profesor" type="text" placeholder="Ej: Juan Pérez" data-role="profesor" />' +
           '<label for="f-curso">Curso / destino (opcional)</label>' +
-          '<input id="f-curso" type="text" placeholder="Ej: 3° B — Secundaria" data-role="curso" />' +
+          cursoSelect() +
           '<label for="f-devolucion">Horario aproximado de devolución (opcional)</label>' +
           '<input id="f-devolucion" type="time" data-role="devolucion" />' +
           '<div class="hint" id="reserve-error" style="display:none;color:var(--danger);"></div>' +
@@ -536,10 +556,11 @@
             '<button class="btn ghost" type="button" data-action="close-modal">Cancelar</button>' +
           '</div>';
       } else {
-        body = '<p class="hint" style="margin-top:0;">Esta notebook está disponible en el aula.</p>';
+        body = infoBlock + '<p class="hint">Esta notebook está disponible en el aula.</p>';
       }
     } else if (n.status === "afuera"){
       body =
+        infoBlock +
         '<div class="info-line"><span class="k">Alumno/a</span><span>' + escapeHtml(n.alumno||"—") + '</span></div>' +
         '<div class="info-line"><span class="k">Profesor/a</span><span>' + escapeHtml(n.profesor||"—") + '</span></div>' +
         '<div class="info-line"><span class="k">Curso / destino</span><span>' + escapeHtml(n.curso||"—") + '</span></div>' +
@@ -550,6 +571,7 @@
           : '');
     } else if (n.status === "mantenimiento"){
       body =
+        infoBlock +
         '<div class="info-line"><span class="k">Motivo</span><span>' + escapeHtml(n.note||"—") + '</span></div>' +
         (admin
           ? '<div class="btn-row"><button class="btn" type="button" data-action="admin-maint-off" data-id="' + n.id + '">Volver a servicio</button></div>'
@@ -677,7 +699,7 @@
         '<label for="f-alumno">Nombre y apellido del alumno/a (opcional)</label>' +
         '<input id="f-alumno" type="text" placeholder="Dejalo vacío si reparte entre varios alumnos" data-role="alumno" />' +
         '<label for="f-curso">Curso / destino (opcional)</label>' +
-        '<input id="f-curso" type="text" placeholder="Ej: 3° B — Secundaria" data-role="curso" />' +
+        cursoSelect() +
         '<label for="f-devolucion">Horario aproximado de devolución (opcional)</label>' +
         '<input id="f-devolucion" type="time" data-role="devolucion" />' +
         '<div class="hint" id="bulk-error" style="display:none;color:var(--danger);"></div>' +
